@@ -1,0 +1,34 @@
+Teste: 210 dias simulados (30 de cada dia da semana), 11 ambulâncias, 6 bases.
+Todas as políticas enfrentam exatamente os mesmos chamados.
+
+política              retorno/dia   desvio   resposta   na meta
+DQN                       -2523.9    859.0   8.35 min     77.4%
+Base fixa                 -2140.3    865.4   7.60 min     82.6%
+Regra de cobertura        -2101.8    861.1   7.43 min     83.5%
+Base mais próxima         -2835.7    839.3   9.52 min     69.8%
+Aleatória                 -2497.9    874.6   8.13 min     79.0%
+
+DQN por semente de treino (a variação entre treinos):
+  semente 0   retorno  -2575.3  resposta  8.47 min  meta 76.8%  vs base fixa  -435.0 [IC95% -460.0, -410.0]
+  semente 1   retorno  -2585.9  resposta  8.51 min  meta 76.4%  vs base fixa  -445.6 [IC95% -470.1, -421.1]
+  semente 2 * retorno  -2523.9  resposta  8.35 min  meta 77.4%  vs base fixa  -383.6 [IC95% -407.8, -359.4]
+  (* = semente usada nos gráficos, escolhida pela validação)
+
+DQN - Base fixa: -383.6 pontos por dia, IC95% [-407.8, -359.4], -17.9%; DQN melhor em 1% dos dias.
+DQN - Regra de cobertura: -422.2 pontos por dia, IC95% [-446.0, -398.4], -20.1%; DQN melhor em 1% dos dias.
+
+Tempo de resposta médio por dia da semana (min):
+                        seg    ter    qua    qui    sex    sab    dom
+DQN                    8.85   9.75   8.55   8.65   9.41   6.64   6.58
+Base fixa              8.19   8.84   7.75   8.11   8.69   5.93   5.72
+Regra de cobertura     7.90   8.69   7.63   7.94   8.58   5.80   5.48
+Base mais próxima      9.92  10.70   9.72  10.01  10.52   8.07   7.71
+Aleatória              8.66   9.36   8.46   8.63   9.24   6.40   6.16
+
+Flutuação do retorno por episódio no treino:
+  semente 0: primeiros 200 ep. média  -2500.0 desvio  829.5 | últimos 200 ep. média  -2698.4 desvio  751.5
+  semente 1: primeiros 200 ep. média  -2411.5 desvio  754.5 | últimos 200 ep. média  -2651.4 desvio  774.1
+  semente 2: primeiros 200 ep. média  -2422.7 desvio  865.0 | últimos 200 ep. média  -2638.6 desvio  754.8
+  referência: a base fixa, que não aprende nada, tem desvio 865.4 entre dias.
+  dentro de um mesmo dia da semana, o desvio da base fixa é 672.1.
+  Ou seja: a maior parte da flutuação vem do ambiente (dia da semana e sorteio dos chamados), não do agente.
