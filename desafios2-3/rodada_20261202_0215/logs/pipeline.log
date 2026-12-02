@@ -1,0 +1,55 @@
+== início: Wed Dec  2 02:15:53 AM -03 2026 | saída em rodada_20261202_0215
+== 1/6 ambiente Python
+== 2/6 conferências
+[global] dia 0: 253 transições no train.py, 253 na interface, todas iguais: True; soma das transições -1659.20 x total do dia -1659.20; igual a env.step: True
+[global] dia 1: 246 transições no train.py, 246 na interface, todas iguais: True; soma das transições -2074.30 x total do dia -2074.30; igual a env.step: True
+[global] dia 2: 243 transições no train.py, 243 na interface, todas iguais: True; soma das transições -1691.20 x total do dia -1691.20; igual a env.step: True
+[ambulancia] dia 0: 253 transições no train.py, 253 na interface, todas iguais: True; soma das transições -1659.20 x total do dia -1659.20
+[ambulancia] dia 1: 246 transições no train.py, 246 na interface, todas iguais: True; soma das transições -2074.30 x total do dia -2074.30
+[ambulancia] dia 2: 243 transições no train.py, 243 na interface, todas iguais: True; soma das transições -1691.20 x total do dia -1691.20
+ok: nos dois modos, mesmas transições nos dois laços e nenhum ponto perdido
+base fixa: [0, 0, 1, 1, 2, 3, 3, 3, 4, 4, 4]
+== 3/6 treino (DQN 7 h, PPO 3 h, sementes: 0 1 2)
+acompanhe com:  tail -n 2 /home/marcel/argos/rodada_20261202_0215/logs/*_s*.log
+ok dqn_s0 09:15:57
+ok ppo_s0 09:15:57
+ok dqn_s1 09:15:57
+ok ppo_s1 09:15:57
+ok dqn_s2 09:15:57
+ok ppo_s2 09:15:57
+== 4/6 avaliação e gráficos
+Teste: 210 dias simulados, 11 ambulâncias, 5 bases.
+Todas as políticas enfrentam exatamente os mesmos chamados.
+Base fixa (ambulâncias por base): {'Centro': 2, 'Zona Norte': 2, 'Zona Sul': 1, 'Zona Leste': 3, 'Zona Oeste': 3}
+
+política              retorno/dia   resposta   na meta  km troca
+DQN                       -2204.8   7.70 min     82.1%      1005
+PPO                       -2071.1   7.47 min     83.8%       840
+Base fixa                 -2190.6   7.76 min     82.1%       886
+Regra de cobertura        -2104.3   7.45 min     83.6%       983
+Base mais próxima         -2865.5   9.59 min     69.3%       468
+Aleatória                 -2501.2   8.19 min     78.9%      1517
+
+Por semente de treino (* = usada nos gráficos, escolhida pela validação):
+  DQN semente 0   retorno  -2176.4  resposta  7.61 min  meta 82.7%  vs base fixa   +14.2 [IC95% -7.5, +36.0]
+  DQN semente 1 * retorno  -2204.8  resposta  7.70 min  meta 82.1%  vs base fixa   -14.2 [IC95% -35.6, +7.3]
+  DQN semente 2   retorno  -2172.9  resposta  7.58 min  meta 82.6%  vs base fixa   +17.8 [IC95% -3.5, +39.0]
+  PPO semente 0   retorno  -2078.5  resposta  7.48 min  meta 83.6%  vs base fixa  +112.1 [IC95% +95.7, +128.6]
+  PPO semente 1 * retorno  -2071.1  resposta  7.47 min  meta 83.8%  vs base fixa  +119.5 [IC95% +101.1, +138.0]
+  PPO semente 2   retorno  -2060.0  resposta  7.42 min  meta 84.0%  vs base fixa  +130.6 [IC95% +113.9, +147.4]
+
+DQN - Base fixa: -14.2 pontos/dia, IC95% [-35.6, +7.3], -0.6%; DQN melhor em 45% dos dias.
+DQN - Regra de cobertura: -100.5 pontos/dia, IC95% [-117.6, -83.3], -4.8%; DQN melhor em 19% dos dias.
+PPO - Base fixa: +119.5 pontos/dia, IC95% [+101.1, +138.0], +5.5%; PPO melhor em 82% dos dias.
+PPO - Regra de cobertura: +33.2 pontos/dia, IC95% [+14.5, +51.9], +1.6%; PPO melhor em 62% dos dias.
+PPO - DQN: +133.7 pontos/dia, IC95% [+113.3, +154.1], +6.1%; PPO melhor em 82% dos dias.
+
+Figuras e tabelas em rodada_20261202_0215/resultados/
+== 5/6 vídeos
+Salvo em rodada_20261202_0215/video_fixa_x_dqn.mp4
+Salvo em rodada_20261202_0215/video_fixa_x_ppo.mp4
+Salvo em rodada_20261202_0215/video_dqn_x_ppo.mp4
+== 6/6 pacote
+pacote: /home/marcel/argos/rodada_20261202_0215.zip
+== fim: Wed Dec  2 09:37:18 AM -03 2026 | falhas: 0
+TUDO CERTO. Envie o arquivo rodada_20261202_0215.zip para montar os slides.

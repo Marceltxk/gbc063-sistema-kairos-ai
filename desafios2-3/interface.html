@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAMU DQN ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1b3350; --laranja:#e8641b; --laranja2:#f6a04d; --fundo:#f1f3f6; --card:#fff;
+  --tinta:#16202c; --tinta2:#5b6672; --linha:#e2e6eb; --azul:#2a78d6; --vermelho:#d03b3b;
+  --verde:#2e9d6b; --rio:#b7d3f6;
+  --mono:"Fira Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.45 "Fira Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;padding:22px 16px 26px}
+header .in{max-width:1260px;margin:0 auto}
+header .kicker{color:var(--laranja2);font-weight:600;font-size:13px}
+header h1{margin:4px 0 8px;font-size:30px;line-height:1.15}
+header p{margin:0;max-width:760px;color:#d5dde7;font-size:14.5px}
+header .barra{width:46px;height:3px;background:var(--laranja);margin-top:16px}
+main{max-width:1260px;margin:18px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:10px;padding:16px}
+.card h2{margin:0;font-size:17px}
+.card .sub{color:var(--tinta2);font-size:13px;margin:2px 0 12px}
+.largo{grid-column:1/-1}
+.abas{display:inline-flex;background:#eef1f5;border-radius:8px;padding:3px;margin-bottom:10px}
+.abas button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font:500 14px inherit;font-family:inherit;color:var(--tinta2);cursor:pointer}
+.abas button.on{background:#fff;color:var(--tinta);box-shadow:0 1px 2px #0002}
+#mapa{width:100%;display:block;border:1px solid var(--linha);border-radius:8px;background:#fafaf8}
+.mapa-wrap{position:relative}
+.relogio{position:absolute;left:10px;top:8px;font:600 18px var(--mono);background:#fffd;padding:2px 8px;border-radius:6px}
+.pico{position:absolute;left:10px;top:40px;color:var(--vermelho);font-weight:600;font-size:12.5px;background:#fffd;padding:1px 8px;border-radius:6px}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--tinta2);margin:8px 0 2px}
+.legenda span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.stat{border:1px solid var(--linha);border-radius:8px;padding:6px 10px}
+.stat .k{font-size:12px;color:var(--tinta2)}
+.stat .v{font:500 18px var(--mono)}
+.stat .v small{font-size:12px;color:var(--tinta2)}
+.botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+button.b{border:1px solid #cfd5dc;background:#fff;border-radius:7px;padding:8px 12px;font:600 13.5px inherit;font-family:inherit;color:var(--tinta);cursor:pointer}
+button.b:hover{border-color:var(--navy)}
+button.b.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+button.b:disabled{opacity:.45;cursor:default}
+kbd{font:11px var(--mono);border:1px solid currentColor;border-radius:3px;padding:0 4px;margin-left:6px;opacity:.75}
+.sep{width:1px;background:var(--linha);margin:0 2px}
+.controles{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin-top:12px;font-size:13px;color:var(--tinta2)}
+.controles input[type=range]{accent-color:var(--laranja);width:130px;vertical-align:middle}
+.controles b{font:500 13px var(--mono);color:var(--tinta)}
+.tarefa{margin-top:10px;font-size:13px;color:var(--tinta2);min-height:22px;display:flex;align-items:center;gap:10px}
+.prog{flex:1;max-width:240px;height:6px;background:#eef1f5;border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--laranja);width:0}
+/* decisão */
+.dec-tit{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;margin-bottom:6px}
+.dec-tit .tag{font:500 12px var(--mono);padding:1px 7px;border-radius:10px;background:#eef1f5;color:var(--tinta2)}
+.dec-tit .tag.exp{background:#fdebdc;color:#a5440b}
+table.q{width:100%;border-collapse:collapse;font-size:13px}
+table.q th{font-weight:500;color:var(--tinta2);text-align:right;padding:3px 4px;font-size:12px}
+table.q th:first-child,table.q td:first-child{text-align:left}
+table.q td{padding:5px 4px;border-top:1px solid var(--linha);text-align:right;font-family:var(--mono)}
+table.q td.nome{font-family:inherit;font-weight:500}
+table.q tr.esc td{background:#fff4ec}
+table.q tr.esc td.nome::after{content:" ◀";color:var(--laranja)}
+table.q tr.clicavel{cursor:pointer}
+table.q tr.clicavel:hover td{background:#eef4fc}
+.qbar{position:relative;height:12px;background:#eef1f5;border-radius:3px;min-width:90px}
+.qbar i{position:absolute;top:0;bottom:0;right:0;background:var(--azul);border-radius:3px}
+.qbar.melhor i{background:var(--laranja)}
+.nota{font-size:12.5px;color:var(--tinta2);margin-top:8px}
+#calor{width:100%;display:block}
+.graf{width:100%;display:block}
+.grafs{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}
+.gt{font-weight:600;font-size:14px;margin:0}
+.gs{font-size:12.5px;color:var(--tinta2);margin:1px 0 6px}
+.chaves{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--tinta2);margin-top:4px}
+.chaves span{display:inline-flex;align-items:center;gap:5px}
+.chaves i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.aviso{font-size:12.5px;color:var(--tinta2);border-left:3px solid var(--laranja2);padding:4px 10px;margin:0}
+dialog{border:1px solid var(--linha);border-radius:10px;padding:18px;max-width:380px}
+dialog label{display:flex;justify-content:space-between;gap:10px;margin:8px 0;font-size:14px}
+dialog select,dialog input{font:inherit;width:120px}
+.erro{color:var(--vermelho);font-size:13px}
+@media (max-width:900px){main{grid-template-columns:1fr}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="kicker">Aprendizado por Reforço (GBC063) · Universidade Federal de Uberlândia</div>
+  <h1>SAMU: ambulâncias que aprendem onde esperar</h1>
+  <p>Quando uma ambulância fica livre, o agente DQN escolhe para qual das 5 bases mandá-la. Ninguém programa a regra:
+  o agente tenta, recebe pontos negativos por minuto de espera dos pacientes e aprende. Aqui dá para assistir o treino,
+  pausar numa decisão e ver a nota que a rede dá para cada base.</p>
+  <div class="barra"></div>
+</div></header>
+
+<main>
+<section class="card">
+  <h2>Mundo</h2>
+  <div class="sub">estado = foto da cidade · ação = base · recompensa = −1 por minuto até a ambulância chegar, −20 acima de 10 min, −0,2 por km trocando de base</div>
+  <div class="abas" id="abas">
+    <button data-m="0" class="on">Agente DQN</button>
+    <button data-m="1">Controle manual</button>
+  </div>
+  <div class="mapa-wrap">
+    <canvas id="mapa"></canvas>
+    <div class="relogio" id="relogio">seg 00:00</div>
+    <div class="pico" id="pico" hidden>pico: trânsito a meia velocidade</div>
+  </div>
+  <div class="legenda">
+    <span><i class="dot" style="background:var(--azul)"></i>livre</span>
+    <span><i class="dot" style="background:var(--tinta)"></i>indo ao chamado</span>
+    <span><i class="dot" style="border:2px solid var(--vermelho);background:#fff"></i>atendendo (anel = tempo)</span>
+    <span><i class="dot" style="border:2px solid var(--tinta2);background:#fff"></i>hospital</span>
+    <span>tracejado = voltando para a base que a rede escolheu</span>
+    <span><b style="color:var(--vermelho)">✕</b>chamado esperando</span>
+    <span><i class="dot" style="border:2px solid var(--laranja);background:transparent"></i>última decisão</span>
+    <span>fundo: chamados/hora esperados agora</span>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="k">dia de treino</div><div class="v" id="s-ep">0</div></div>
+    <div class="stat"><div class="k">ε (exploração)</div><div class="v" id="s-eps">1,00</div></div>
+    <div class="stat"><div class="k">pontos hoje: DQN</div><div class="v" id="s-ret">0</div></div>
+    <div class="stat"><div class="k">base fixa, mesmos chamados</div><div class="v" id="s-fixa">0</div></div>
+    <div class="stat"><div class="k">resposta média</div><div class="v" id="s-resp">–</div></div>
+    <div class="stat"><div class="k">em até 10 min</div><div class="v" id="s-meta">–</div></div>
+  </div>
+  <div class="botoes">
+    <button class="b pri" id="b-exec">▶ Executar<kbd>espaço</kbd></button>
+    <button class="b" id="b-dec">Próxima decisão<kbd>N</kbd></button>
+    <span class="sep"></span>
+    <button class="b" data-dias="1">+1 dia</button>
+    <button class="b" data-dias="50">+50 dias</button>
+    <button class="b" data-dias="200">+200 dias</button>
+    <button class="b" id="b-plano">até o fim do plano</button>
+  </div>
+  <div class="botoes">
+    <button class="b" id="b-val">Avaliar política gulosa</button>
+    <button class="b" id="b-rein">Reiniciar tudo…</button>
+    <button class="b" id="b-salvar">Salvar</button>
+    <select id="sel-mod" class="b" title="carregar pesos treinados"><option value="">carregar modelo…</option></select>
+  </div>
+  <div class="controles">
+    <label>animação <input type="range" id="vel" min="1" max="10" value="3"> <b id="vel-t"></b></label>
+    <label>ε <input type="range" id="eps" min="0" max="100" value="100" disabled> <b id="eps-t"></b></label>
+    <label><input type="checkbox" id="eps-auto" checked> ε automático</label>
+    <label><input type="checkbox" id="pausa-dec" checked> pausar em cada decisão</label>
+    <label><input type="checkbox" id="auto-val" checked> validar a cada 50 dias</label>
+  </div>
+  <div class="tarefa"><span id="tarefa-t"></span><div class="prog" id="prog" hidden><i></i></div><button class="b" id="b-canc" hidden>cancelar</button></div>
+</section>
+
+<section class="card">
+  <h2>Decisão</h2>
+  <div class="sub">Q(s, base) = pontos que a rede espera acumular daqui para frente (descontados por minuto) se mandar a ambulância para aquela base. Mais perto de zero = melhor.</div>
+  <div class="dec-tit"><span id="dec-tit">nenhuma decisão ainda</span><span class="tag" id="dec-tag"></span></div>
+  <table class="q">
+    <thead><tr><th>base</th><th>min até lá</th><th>livres lá</th><th>chamados/h</th><th>Q(s, base)</th><th></th></tr></thead>
+    <tbody id="qtab"></tbody>
+  </table>
+  <div class="nota" id="dec-nota"></div>
+
+  <h2 style="margin-top:20px">Para onde a política gulosa manda</h2>
+  <div class="sub" id="calor-sub">decisões da última avaliação (14 dias), por hora do dia. Ainda não avaliado.</div>
+  <canvas id="calor" height="210"></canvas>
+
+  <h2 style="margin-top:16px">Hoje: pontos acumulados</h2>
+  <div class="sub">DQN contra a base fixa, no mesmo dia e com os mesmos chamados</div>
+  <canvas id="g-dia" class="graf" height="150"></canvas>
+  <div class="chaves"><span><i style="background:var(--azul)"></i>DQN</span><span><i style="background:var(--laranja)"></i>base fixa</span></div>
+</section>
+
+<section class="card largo">
+  <h2>Treino</h2>
+  <div class="sub" id="treino-sub">memória 0 · passos de gradiente 0</div>
+  <div class="grafs">
+    <div>
+      <p class="gt">Pontos por dia</p>
+      <p class="gs">cada ponto é um dia de treino (com exploração). Linhas tracejadas: comparações nos 14 dias de validação. O eixo deixa de fora os 2% de dias mais extremos.</p>
+      <canvas id="g-ret" class="graf" height="240"></canvas>
+      <div class="chaves" id="ch-ret"></div>
+    </div>
+    <div>
+      <p class="gt">DQN menos base fixa, no mesmo dia</p>
+      <p class="gs">acima de zero = DQN melhor. Faixa = média ± 1 desvio nos últimos 50 dias: é a flutuação depois de tirar o efeito do dia sorteado. O eixo deixa de fora os 2% mais extremos.</p>
+      <canvas id="g-dif" class="graf" height="240"></canvas>
+      <div class="chaves" id="ch-dif"></div>
+    </div>
+    <div>
+      <p class="gt">Flutuação (desvio móvel, 50 dias)</p>
+      <p class="gs">quanto o resultado varia de um dia para o outro</p>
+      <canvas id="g-desv" class="graf" height="240"></canvas>
+      <div class="chaves"><span><i style="background:#8a96a3"></i>pontos do dia</span><span><i style="background:var(--azul)"></i>DQN − base fixa</span></div>
+    </div>
+    <div>
+      <p class="gt">Ações gulosas por base</p>
+      <p class="gs">fração das decisões sem exploração (últimos 20 dias). Colapso = uma cor ocupando tudo.</p>
+      <canvas id="g-acoes" class="graf" height="240"></canvas>
+      <div class="chaves" id="ch-acoes"></div>
+    </div>
+  </div>
+  <p class="aviso" style="margin-top:14px">Mapa desenhado à mão, aproximado. Os perfis de chamados são hipótese pelo tipo de bairro, não dados do SAMU. 5 bases e 11 ambulâncias são escolha de projeto.</p>
+</section>
+</main>
+
+<dialog id="dlg">
+  <h2 style="margin:0 0 8px;font-size:17px">Reiniciar tudo</h2>
+  <div class="sub" style="font-size:13px;color:var(--tinta2)">Apaga a rede, a memória e as curvas desta sessão.</div>
+  <label>recompensa <select id="r-rec"><option value="global">global (cidade)</option><option value="ambulancia">por ambulância</option></select></label>
+  <label>γ por minuto <select id="r-gamma"><option>0.99</option><option>0.995</option><option>0.98</option></select></label>
+  <label>taxa de aprendizado <select id="r-lr"><option>0.00025</option><option>0.0005</option><option>0.0001</option></select></label>
+  <label>semente <input id="r-sem" type="number" value="0"></label>
+  <label>plano (dias; ε cai até 60%) <input id="r-plano" type="number" value="600"></label>
+  <div class="botoes" style="justify-content:flex-end">
+    <button class="b" id="r-canc">cancelar</button><button class="b pri" id="r-ok">reiniciar</button>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOMES_STATUS = ["na base","indo para a base","indo ao chamado","atendendo","indo ao hospital","no hospital"];
+const COR_BASE = ["#2a78d6","#e8641b","#2e9d6b","#9b59b6","#c9a227","#d03b3b"];
+const VEL = [0.5,1,2,3,5,10,20,60,180,600];   // minutos simulados por segundo de tela
+const fmt = (v, d=0) => v==null||isNaN(v) ? "–" : v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+let MAPA = null, E = null, HIST = [], rodando = false, ocupado = false;
+
+async function api(path){
+  const r = await fetch(path + (path.includes("?")?"&":"?") + "desde=" + HIST.length);
+  const e = await r.json();
+  HIST = HIST.concat(e.historico);
+  if (e.n_historico < HIST.length) HIST = HIST.slice(0, e.n_historico);
+  E = e; desenhar(); return e;
+}
+const cmd = (c, extra="") => { LOTE = null; decisaoMostrada = null; return api(`/cmd?cmd=${c}${extra}`); };
+
+/* ---------------- mapa ---------------- */
+const cv = $("#mapa"), ctx = cv.getContext("2d");
+let esc = 10, fundo = null;
+function tamanho(){
+  const w = cv.clientWidth, dpr = window.devicePixelRatio || 1;
+  esc = w / MAPA.largura;
+  cv.style.height = (esc * MAPA.altura) + "px";
+  cv.width = w * dpr; cv.height = esc * MAPA.altura * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  for (const id of ["#g-dia","#g-ret","#g-dif","#g-desv","#g-acoes","#calor"]) {
+    const c = $(id); const h = +c.getAttribute("height"); c.dataset.h = c.dataset.h || h;
+    c.style.height = c.dataset.h + "px"; c.width = c.clientWidth * dpr; c.height = c.dataset.h * dpr;
+    c.getContext("2d").setTransform(dpr,0,0,dpr,0,0);
+  }
+}
+const X = x => x * esc, Y = y => (MAPA.altura - y) * esc;
+function corCalor(v){             // 0..1 -> bege .. âmbar escuro
+  const st = [[239,238,234],[246,217,168],[237,161,0],[180,95,6]];
+  v = Math.max(0, Math.min(1, v)) * (st.length - 1);
+  const i = Math.min(st.length - 2, Math.floor(v)), f = v - i;
+  return `rgb(${st[i].map((c,k)=>Math.round(c+(st[i+1][k]-c)*f)).join(",")})`;
+}
+/* Animação: o servidor devolve, para cada lote de minutos, o caminho que cada
+   ambulância fez quadra a quadra (com o instante de cada esquina). A tela anda
+   num relógio T contínuo e interpola as posições ao longo desse caminho. */
+let LOTE = null, T = 0, decisaoMostrada = null, pausaAte = 0, fundoChave = "", fundoCv = null;
+
+function posicao(trilha, t){                // [x, y, status] no instante t
+  if (!trilha.length) return null;
+  if (t <= trilha[0][0]) return [trilha[0][1], trilha[0][2], trilha[0][3]];
+  for (let k = 1; k < trilha.length; k++){
+    const b = trilha[k];
+    if (b[0] >= t){
+      const a = trilha[k-1], f = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 1;
+      return [a[1] + f*(b[1]-a[1]), a[2] + f*(b[2]-a[2]), f >= 1 ? b[3] : a[3]];
+    }
+  }
+  const z = trilha[trilha.length-1]; return [z[1], z[2], z[3]];
+}
+
+function desenharFundo(){                   // quadras, calor, rio, bairros: muda só com a hora
+  const chave = esc + "|" + E.dia + "|" + Math.floor(E.t/60);
+  if (chave === fundoChave) return;
+  fundoChave = chave;
+  const dpr = window.devicePixelRatio || 1, s = esc;
+  fundoCv = fundoCv || document.createElement("canvas");
+  fundoCv.width = cv.width; fundoCv.height = cv.height;
+  const g = fundoCv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  for (const [x,y,o,rod,pon] of MAPA.quadras){
+    let cor = "#ecebe6";
+    if (rod) cor = "#c3c2bc";
+    else if (o >= 0) cor = corCalor(E.taxa[o] / MAPA.n_por_origem[o] / 0.05);
+    g.fillStyle = cor; g.fillRect(X(x-.5), Y(y+.5), s+.5, s+.5);
+  }
+  // pontes: barra na direção da travessia (para onde há rua dos dois lados)
+  const andavel = new Set(MAPA.quadras.map(([x,y]) => x+","+y));
+  for (const [x,y,o,rod,pon] of MAPA.quadras){
+    if (!pon) continue;
+    const h = andavel.has((x-1)+","+y) && andavel.has((x+1)+","+y);
+    const v = andavel.has(x+","+(y-1)) && andavel.has(x+","+(y+1));
+    g.fillStyle = "#6f6e69";
+    if (h || !v) g.fillRect(X(x-.5), Y(y+.5)+s*.28, s+.5, s*.44);
+    if (v) g.fillRect(X(x-.5)+s*.28, Y(y+.5), s*.44, s+.5);
+  }
+  // linhas finas = as ruas (arestas entre quadras), por onde as ambulâncias andam
+  g.strokeStyle = "#ffffff99"; g.lineWidth = 1;
+  for (const [x,y] of MAPA.quadras){ g.strokeRect(X(x-.5), Y(y+.5), s, s); }
+  g.fillStyle = "#b7d3f6";
+  for (const [x,y] of MAPA.rio) g.fillRect(X(x-.5), Y(y+.5), s+.5, s+.5);
+  g.font = `${Math.max(9, s*.62)}px Fira Sans, sans-serif`; g.textAlign = "center"; g.fillStyle = "#0000004d";
+  for (const [n,x,y] of MAPA.bairros) g.fillText(n, X(x), Y(y) + s*1.6);
+  for (const [x,y] of MAPA.hospitais){
+    g.fillStyle = "#52514e"; g.beginPath(); g.roundRect(X(x)-s*.6, Y(y)-s*.6, s*1.2, s*1.2, 3); g.fill();
+    g.fillStyle = "#fff"; g.font = `bold ${s*.85}px Fira Sans, sans-serif`; g.textBaseline = "middle";
+    g.fillText("H", X(x), Y(y)+1); g.textBaseline = "alphabetic";
+  }
+}
+
+function desenharMapa(){
+  if (!MAPA || !E) return;
+  const w = cv.clientWidth, h = esc * MAPA.altura, s = esc;
+  const tocando = LOTE && LOTE.trilhas;
+  const t = tocando ? T : E.t;
+  desenharFundo();
+  ctx.clearRect(0,0,w,h);
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(fundoCv, 0, 0); ctx.restore();
+
+  // onde está cada ambulância agora
+  const ambs = E.ambs.map((a, i) => {
+    const p = tocando ? posicao(LOTE.trilhas[i], t) : null;
+    return {x: p ? p[0] : a[0], y: p ? p[1] : a[1], st: p ? p[2] : a[2], base: a[3], rota: a[4],
+            timer: a[5], total: a[6], i, prox: tocando ? LOTE.trilhas[i].filter(q => q[0] > t) : []};
+  });
+
+  // bases (com quantas livres estão lá ou indo para lá)
+  const livresPorBase = Array(MAPA.bases.length).fill(0);
+  for (const a of E.ambs) if (a[2] <= 1 && a[3] >= 0) livresPorBase[a[3]]++;
+  const dm = E.pendente ? null : (decisaoMostrada || (tocando ? null : E.ultima));
+  const destaque = dm && t - dm.t < 15 ? dm : null;
+  MAPA.bases.forEach(([x,y,n], b) => {
+    if (destaque && destaque.acao === b){
+      const pulso = (performance.now() / 600) % 1;
+      ctx.strokeStyle = `rgba(232,100,27,${1-pulso})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(X(x), Y(y), s*(1.2 + 1.3*pulso), 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = COR_BASE[b]; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.rect(X(x)-s*.75, Y(y)-s*.75, s*1.5, s*1.5); ctx.fill(); ctx.stroke();
+    ctx.font = `600 ${Math.max(10, s*.7)}px Fira Sans, sans-serif`; ctx.textAlign = "center";
+    const txt = `${n} · ${livresPorBase[b]}`, tw = ctx.measureText(txt).width;
+    ctx.fillStyle = "#ffffffd9"; ctx.fillRect(X(x)-tw/2-3, Y(y)-s*2.15, tw+6, s*1.05);
+    ctx.fillStyle = COR_BASE[b]; ctx.fillText(txt, X(x), Y(y)-s*1.35);
+  });
+
+  // rotas pelas ruas: do ponto atual, pelas esquinas que faltam, até o destino
+  for (const a of ambs){
+    if (a.st !== 1 && a.st !== 2 && a.st !== 4) continue;
+    const pts = [[a.x, a.y]].concat(a.prox.map(q => [q[1], q[2]]), a.rota);
+    if (pts.length < 2) continue;
+    ctx.strokeStyle = a.st === 2 ? "#16202ccc" : a.st === 1 ? (COR_BASE[a.base] || "#888") : "#5b6672aa";
+    ctx.lineWidth = a.st === 2 ? 2.2 : 2; ctx.setLineDash(a.st === 2 ? [] : [5,4]);
+    ctx.beginPath(); pts.forEach(([x,y],k) => k ? ctx.lineTo(X(x),Y(y)) : ctx.moveTo(X(x),Y(y))); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // chamados: surgem pulsando; ficam marcados até a ambulância chegar
+  const cham = new Map();
+  for (const c of E.ativos) cham.set(c[0], c);
+  if (tocando) for (const c of LOTE.chamados) cham.set(c[0], c);
+  for (const [id,x,y,t0,t1] of cham.values()){
+    if (t0 > t || (t1 != null && t >= t1)) continue;
+    const idade = t - t0;
+    if (idade < 3){
+      const f = idade / 3;
+      ctx.strokeStyle = `rgba(208,59,59,${1-f})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(X(x), Y(y), s*(.6 + 2.2*f), 0, 7); ctx.stroke();
+    }
+    const r = s*.45; ctx.strokeStyle = idade > 10 ? "#7a0f0f" : "#d03b3b"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(X(x)-r,Y(y)-r); ctx.lineTo(X(x)+r,Y(y)+r); ctx.moveTo(X(x)+r,Y(y)-r); ctx.lineTo(X(x)-r,Y(y)+r); ctx.stroke();
+  }
+
+  // ambulâncias (as que estão paradas na mesma quadra ficam lado a lado)
+  const ocup = {};
+  for (const a of ambs){
+    const k = a.x.toFixed(2)+","+a.y.toFixed(2); const n = ocup[k] = (ocup[k]||0) + 1;
+    const cx = X(a.x) + (n-1)*s*.55, cy = Y(a.y), r = s*.5;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7);
+    if (a.st <= 1){ ctx.fillStyle = "#2a78d6"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else if (a.st === 2){ ctx.fillStyle = "#16202c"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else {
+      ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#5b6672"; ctx.lineWidth = 2; ctx.stroke();
+      if ((a.st === 3 || a.st === 5) && a.total > 0){        // anel = quanto do atendimento já passou
+        const resta = a.timer + (tocando ? Math.max(0, LOTE.t1 - t) : 0);
+        const f = Math.max(0, Math.min(1, 1 - resta / a.total));
+        ctx.strokeStyle = a.st === 3 ? "#d03b3b" : "#5b6672"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, r + 2.5, -Math.PI/2, -Math.PI/2 + f*2*Math.PI); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = a.st === 3 || a.st >= 4 ? "#16202c" : "#fff";
+    ctx.font = `600 ${Math.max(8, s*.55)}px Fira Sans, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(a.i + 1, cx, cy + .5); ctx.textBaseline = "alphabetic";
+  }
+
+  // decisão em destaque (ou a pendente, no modo manual)
+  const d = E.pendente || destaque;
+  if (d){
+    const a = ambs[d.amb];
+    ctx.strokeStyle = "#e8641b"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(E.pendente ? X(d.x) : X(a.x), E.pendente ? Y(d.y) : Y(a.y), s*1.15, 0, 7); ctx.stroke();
+  }
+  const tt = Math.min(Math.floor(t), 1439);
+  $("#relogio").textContent = `${MAPA.dias[E.dia]} ${String(Math.floor(tt/60)).padStart(2,"0")}:${String(tt%60).padStart(2,"0")}`;
+}
+
+/* ---------------- gráficos simples em canvas ---------------- */
+function grafico(c, o){
+  const g = c.getContext("2d"), W = c.clientWidth, H = +c.dataset.h;
+  const m = {l:48, r:10, t:8, b:22};
+  g.clearRect(0,0,W,H);
+  g.font = "11px Fira Mono, monospace"; g.textBaseline = "middle";
+  const [x0,x1] = o.x, [y0,y1] = o.y;
+  const px = x => m.l + (x - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+  const py = y => m.t + (1 - (y - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+  // grade e eixos
+  const passo = niceStep((y1 - y0) / 4);
+  g.strokeStyle = "#e9ecef"; g.fillStyle = "#5b6672"; g.lineWidth = 1; g.textAlign = "right";
+  for (let v = Math.ceil(y0/passo)*passo; v <= y1 + 1e-9; v += passo){
+    g.beginPath(); g.moveTo(m.l, py(v)); g.lineTo(W - m.r, py(v)); g.stroke();
+    g.fillText(o.fy ? o.fy(v) : fmt(v), m.l - 5, py(v));
+  }
+  g.textAlign = "center"; g.textBaseline = "top";
+  const px_ = niceStep((x1 - x0) / 5);
+  for (let v = Math.ceil(x0/px_)*px_; v <= x1; v += px_) g.fillText(o.fx ? o.fx(v) : fmt(v), px(v), H - m.b + 5);
+  g.save(); g.beginPath(); g.rect(m.l, m.t, W - m.l - m.r, H - m.t - m.b); g.clip();
+  for (const f of o.faixas || []){
+    if (f.pts.length < 2) continue;
+    g.fillStyle = f.cor; g.beginPath();
+    f.pts.forEach(([x,a],i) => i ? g.lineTo(px(x),py(a)) : g.moveTo(px(x),py(a)));
+    for (let i = f.pts.length - 1; i >= 0; i--) g.lineTo(px(f.pts[i][0]), py(f.pts[i][2]));
+    g.fill();
+  }
+  for (const l of o.hlinhas || []){
+    g.strokeStyle = l.cor; g.lineWidth = l.w || 1.5; g.setLineDash(l.tr ? [6,4] : []);
+    g.beginPath(); g.moveTo(m.l, py(l.y)); g.lineTo(W - m.r, py(l.y)); g.stroke(); g.setLineDash([]);
+  }
+  for (const s of o.series || []){
+    g.strokeStyle = g.fillStyle = s.cor;
+    if (s.pontos){ for (const [x,y] of s.pts){ g.globalAlpha = s.alfa ?? .5; g.beginPath(); g.arc(px(x),py(y), s.r || 2, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    else if (s.pts.length){ g.lineWidth = s.w || 2; g.beginPath(); s.pts.forEach(([x,y],i) => i ? g.lineTo(px(x),py(y)) : g.moveTo(px(x),py(y))); g.stroke();
+      if (s.marcas) for (const [x,y] of s.pts){ g.beginPath(); g.arc(px(x),py(y),3.5,0,7); g.fill(); } }
+  }
+  for (const a of o.areas || []){            // áreas empilhadas
+    g.fillStyle = a.cor; g.beginPath();
+    a.pts.forEach(([x,lo,hi],i) => i ? g.lineTo(px(x),py(hi)) : g.moveTo(px(x),py(hi)));
+    for (let i = a.pts.length-1; i >= 0; i--) g.lineTo(px(a.pts[i][0]), py(a.pts[i][1]));
+    g.fill();
+  }
+  g.restore();
+  if (o.vazio){ g.fillStyle = "#8a96a3"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = "13px Fira Sans, sans-serif"; g.fillText(o.vazio, W/2, H/2); }
+}
+function niceStep(r){ if (!(r > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(r))); const f = r/p; return (f<1.5?1:f<3?2:f<7?5:10)*p; }
+function movel(xs, n){ const out = []; for (let i = 0; i < xs.length; i++){ const j = Math.max(0, i-n+1), w = xs.slice(j, i+1);
+  const mu = w.reduce((a,b)=>a+b,0)/w.length, sd = Math.sqrt(w.reduce((a,b)=>a+(b-mu)**2,0)/w.length); out.push([mu, sd, w.length]); } return out; }
+function quantil(v, q){ const s = [...v].sort((a,b)=>a-b); return s[Math.min(s.length-1, Math.max(0, Math.round(q*(s.length-1))))]; }
+function limites(vals, pad=.08, robusto=false){
+  let lo = robusto && vals.length > 50 ? quantil(vals, .02) : Math.min(...vals);
+  let hi = robusto && vals.length > 50 ? quantil(vals, .98) : Math.max(...vals); if (!isFinite(lo)) return [-1,1]; if (hi-lo < 20) { const c = (hi+lo)/2; lo = c-10; hi = c+10; } const d = (hi-lo)*pad; return [lo-d, hi+d]; }
+const chaves = (el, itens) => el.innerHTML = itens.map(([c,t,tr]) => `<span><i style="background:${tr?`repeating-linear-gradient(90deg,${c} 0 5px,transparent 5px 8px)`:c}"></i>${t}</span>`).join("");
+
+function desenharGraficos(){
+  const R = E.referencias || {};
+  const xs = HIST.map(h => h.ep), n = HIST.length, xmax = Math.max(10, E.plano, n);
+  // 1) pontos por dia
+  const ret = HIST.map(h => h.retorno), mret = movel(ret, 50);
+  const refs = [["base fixa","#e8641b"],["regra de cobertura","#2e9d6b"],["aleatória","#8a96a3"]].filter(([k]) => R[k]);
+  const vals = ret.concat(E.validacoes.map(v => v.retorno), refs.map(([k]) => R[k].retorno));
+  grafico($("#g-ret"), {
+    x:[0, xmax], y: limites(vals.length ? vals : [-2500,-1900], .08, true),
+    hlinhas: refs.map(([k,c]) => ({y:R[k].retorno, cor:c, tr:true})),
+    series:[{pts: HIST.map(h => [h.ep, h.retorno]), cor:"#8a96a3", pontos:true, alfa:.35},
+            {pts: mret.map((m,i) => [xs[i], m[0]]), cor:"#16202c", w:2},
+            {pts: E.validacoes.map(v => [v.ep, v.retorno]), cor:"#2a78d6", w:2.2, marcas:true}],
+    vazio: n ? null : "aperte +50 dias para começar",
+  });
+  chaves($("#ch-ret"), [["#8a96a3","dia de treino"],["#16202c","média móvel (50)"],["#2a78d6","validação (14 dias, sem exploração)"]]
+    .concat(refs.map(([k,c]) => [c, `${k}: ${fmt(R[k].retorno)}`, true])));
+  // 2) diferença pareada
+  const dif = HIST.map(h => h.retorno - h.fixa), md = movel(dif, 50);
+  const vR = R["base fixa"] ? E.validacoes.map(v => [v.ep, v.retorno - R["base fixa"].retorno]) : [];
+  grafico($("#g-dif"), {
+    x:[0, xmax], y: limites(dif.concat(vR.map(v=>v[1]), [0]), .08, true),
+    faixas: [{pts: md.map((m,i) => [xs[i], m[0]+m[1], m[0]-m[1]]), cor:"#2a78d622"}],
+    hlinhas: [{y:0, cor:"#e8641b", w:1.5}],
+    series: [{pts: HIST.map((h,i) => [h.ep, dif[i]]), cor:"#2a78d6", pontos:true, alfa:.3},
+             {pts: md.map((m,i) => [xs[i], m[0]]), cor:"#2a78d6", w:2},
+             {pts: vR, cor:"#16202c", w:2, marcas:true}],
+    vazio: n ? null : "ainda sem dias de treino",
+  });
+  chaves($("#ch-dif"), [["#2a78d6","dia de treino e média (50)"],["#16202c","validação − base fixa (mesmos 14 dias)"],["#e8641b","empate"]]);
+  // 3) desvio móvel
+  const sdR = mret.map((m,i) => [xs[i], m[1]]).filter((_,i) => mret[i][2] >= 10);
+  const sdD = md.map((m,i) => [xs[i], m[1]]).filter((_,i) => md[i][2] >= 10);
+  grafico($("#g-desv"), {
+    x:[0, xmax], y:[0, Math.max(50, ...sdR.map(p=>p[1]), ...sdD.map(p=>p[1])) * 1.1],
+    series:[{pts: sdR, cor:"#8a96a3", w:2}, {pts: sdD, cor:"#2a78d6", w:2}],
+    vazio: n >= 10 ? null : "precisa de pelo menos 10 dias",
+  });
+  // 4) ações gulosas, empilhadas
+  const B = MAPA.bases.length, jan = 20, areas = Array.from({length:B}, () => []);
+  for (let i = 0; i < n; i++){
+    const tot = Array(B).fill(0);
+    for (let j = Math.max(0, i-jan+1); j <= i; j++) HIST[j].acoes.forEach((v,b) => tot[b] += v);
+    const s = tot.reduce((a,b)=>a+b,0) || 1; let acc = 0;
+    for (let b = 0; b < B; b++){ const lo = acc; acc += tot[b]/s; areas[b].push([HIST[i].ep, lo, acc]); }
+  }
+  grafico($("#g-acoes"), {
+    x:[0, xmax], y:[0, 1], fy: v => Math.round(v*100) + "%",
+    areas: areas.map((pts,b) => ({pts, cor: COR_BASE[b] + "cc"})),
+    vazio: n ? null : "ainda sem dias de treino",
+  });
+  const fixa = MAPA.base_fixa, cont = Array(B).fill(0); fixa.forEach(b => cont[b]++);
+  chaves($("#ch-acoes"), MAPA.bases.map(([,,nome],b) => [COR_BASE[b], `${nome} (base fixa: ${cont[b]})`]));
+  // hoje
+  const cd = E.dia_atual.curva;
+  grafico($("#g-dia"), {
+    x:[0, 1440], y: limites(cd.flatMap(p => [p[1], p[2]]).concat([0])), fx: v => Math.round(v/60) + "h",
+    series:[{pts: cd.map(p => [p[0], p[2]]), cor:"#e8641b", w:2}, {pts: cd.map(p => [p[0], p[1]]), cor:"#2a78d6", w:2}],
+  });
+}
+
+function desenharCalor(){
+  const c = $("#calor"), g = c.getContext("2d"), W = c.clientWidth, H = +c.dataset.h;
+  g.clearRect(0,0,W,H);
+  const v = E.validacoes[E.validacoes.length - 1];
+  const B = MAPA.bases.length, m = {l:70, t:4, b:18};
+  const cw = (W - m.l) / 24, ch = (H - m.t - m.b) / B;
+  g.font = "11px Fira Sans, sans-serif"; g.textBaseline = "middle"; g.textAlign = "right";
+  MAPA.bases.forEach(([,,n],b) => { g.fillStyle = COR_BASE[b]; g.fillText(n, m.l - 6, m.t + ch*(b+.5)); });
+  g.textAlign = "center"; g.fillStyle = "#5b6672";
+  for (let h = 0; h < 24; h += 3) g.fillText(h + "h", m.l + cw*(h+.5), H - 8);
+  if (!v){ g.fillStyle = "#8a96a3"; g.fillText("aperte “Avaliar política gulosa”", m.l + (W-m.l)/2, H/2); return; }
+  $("#calor-sub").textContent = `decisões da avaliação no dia de treino ${v.ep} (14 dias, sem exploração), por hora do dia. Cor = fração das decisões daquela hora.`;
+  for (let h = 0; h < 24; h++){
+    const tot = v.por_hora[h].reduce((a,b)=>a+b,0) || 1;
+    for (let b = 0; b < B; b++){
+      const f = v.por_hora[h][b] / tot;
+      g.fillStyle = `rgba(27,51,80,${f})`; g.fillRect(m.l + cw*h + .5, m.t + ch*b + .5, cw - 1, ch - 1);
+      g.strokeStyle = "#eef1f5"; g.strokeRect(m.l + cw*h + .5, m.t + ch*b + .5, cw - 1, ch - 1);
+    }
+  }
+}
+
+/* ---------------- painel da decisão ---------------- */
+function desenharDecisao(){
+  const d = E.pendente || decisaoMostrada || (LOTE ? null : E.ultima), tb = $("#qtab");
+  if (!d){ tb.innerHTML = ""; return; }
+  const hh = String(Math.floor(d.t/60 || E.t/60)).padStart(2,"0"), mm = String((d.t ?? E.t) % 60).padStart(2,"0");
+  $("#dec-tit").textContent = E.pendente ? `Sua vez: para onde vai a ambulância ${d.amb + 1}?` : `Ambulância ${d.amb + 1} ficou livre às ${hh}:${mm}`;
+  const tag = $("#dec-tag");
+  tag.className = "tag" + (d.explorou ? " exp" : "");
+  tag.textContent = E.pendente ? "teclas 1 a 6" : d.manual ? "escolha manual" : d.explorou ? "explorou (ação ao acaso)" : "gulosa: maior Q";
+  const qmin = Math.min(...d.q), qmax = Math.max(...d.q), melhor = d.q.indexOf(qmax);
+  tb.innerHTML = MAPA.bases.map(([,,n],b) => {
+    const larg = qmax - qmin > 1e-9 ? 15 + 85 * (d.q[b] - qmin) / (qmax - qmin) : 50;
+    const esc = !E.pendente && b === d.acao;
+    return `<tr class="${esc?"esc":""} ${E.pendente?"clicavel":""}" data-b="${b}">
+      <td class="nome" style="color:${COR_BASE[b]}">${b+1} · ${n}</td>
+      <td>${fmt(d.minutos_ate[b],1)}</td><td>${d.livres ? d.livres[b] : "–"}</td><td>${d.demanda ? fmt(d.demanda[b],1) : "–"}</td>
+      <td style="width:38%"><div class="qbar ${b===melhor?"melhor":""}"><i style="width:${larg}%"></i></div></td>
+      <td>${fmt(d.q[b],1)}</td></tr>`;
+  }).join("");
+  if (E.pendente) tb.querySelectorAll("tr").forEach(tr => tr.onclick = () => escolher(+tr.dataset.b));
+  $("#dec-nota").textContent = E.pendente
+    ? `O agente mandaria para ${MAPA.bases[melhor][2]} (maior Q). Sua escolha também entra na memória de replay e o agente aprende com ela.`
+    : `Barra laranja = maior Q. Diferença entre a melhor e a pior base: ${fmt(qmax - qmin, 1)} pontos. ` +
+      (d.explorou ? "Desta vez o agente sorteou a base (ε), para explorar." : "");
+}
+
+/* ---------------- textos e estado ---------------- */
+function desenhar(){
+  if (!MAPA || !E) return;
+  const dia = MAPA.dias[E.dia], t = Math.min(E.t, 1439);
+  $("#pico").hidden = !E.pico;
+  $("#s-ep").textContent = E.ep;
+  $("#s-eps").textContent = fmt(E.eps, 2);
+  const da = E.dia_atual;
+  $("#s-ret").textContent = fmt(da.retorno);
+  $("#s-fixa").innerHTML = fmt(da.fixa) + (da.retorno !== da.fixa ? ` <small>(${da.retorno >= da.fixa ? "+" : ""}${fmt(da.retorno - da.fixa)})</small>` : "");
+  $("#s-resp").innerHTML = da.n ? `${fmt(da.resposta,1)} <small>min</small>` : "–";
+  $("#s-meta").textContent = da.n ? fmt(100*da.meta) + "%" : "–";
+  $("#treino-sub").textContent = `recompensa ${E.recompensa === "global" ? "global (cidade inteira)" : "por ambulância"} · γ = ${E.gamma} por minuto · taxa de aprendizado ${E.lr} · semente ${E.semente} · plano ${E.plano} dias · memória ${fmt(E.memoria)} transições · passos de gradiente ${fmt(E.passos_grad)}` + (E.perda != null ? ` · perda média ${fmt(E.perda,4)}` : "") + (E.validacoes.length ? ` · melhor validação ${fmt(Math.max(...E.validacoes.map(v=>v.retorno)))}` : "");
+  if (E.eps_manual == null){ $("#eps").value = Math.round(E.eps*100); }
+  $("#eps-t").textContent = fmt(E.eps, 2);
+  $("#eps-auto").checked = E.eps_manual == null; $("#eps").disabled = E.eps_manual == null;
+  $("#auto-val").checked = E.auto_validar;
+  // abas
+  document.querySelectorAll("#abas button").forEach(b => b.classList.toggle("on", (+b.dataset.m === 1) === E.manual));
+  // tarefa em fundo
+  ocupado = !!E.tarefa;
+  $("#tarefa-t").textContent = E.tarefa ? E.tarefa + "…" : (E.referencias ? "" : "calculando as políticas de comparação nos 14 dias de validação…");
+  $("#prog").hidden = !E.tarefa; $("#prog i").style.width = (E.progresso*100) + "%";
+  $("#b-canc").hidden = !E.tarefa;
+  document.querySelectorAll("button.b:not(#b-canc)").forEach(b => b.disabled = ocupado);
+  $("#b-plano").textContent = `até o fim do plano (${Math.max(0, E.plano - E.ep)} dias)`;
+  const sel = $("#sel-mod"), atual = [...sel.options].slice(1).map(o => o.value).join();
+  if (atual !== E.modelos.join()) sel.innerHTML = `<option value="">carregar modelo…</option>` + E.modelos.map(m => `<option>${m}</option>`).join("");
+  desenharDecisao(); desenharGraficos(); desenharCalor();
+}
+
+/* ---------------- laço ---------------- */
+let ultimoQuadro = performance.now(), pedindo = false, proximoPedido = 0;
+async function laco(){
+  const agora = performance.now(), dt = Math.min(0.25, (agora - ultimoQuadro) / 1000);
+  ultimoQuadro = agora;
+  if (rodando && !ocupado && agora >= pausaAte){
+    const v = VEL[$("#vel").value - 1];
+    if (LOTE && LOTE.trilhas && T < LOTE.t1) T = Math.min(LOTE.t1, T + dt * v);
+    // decisões que o relógio acabou de alcançar
+    if (LOTE && LOTE.decisoes) for (const d of LOTE.decisoes){
+      if (d.t <= T && !d._vista){
+        d._vista = true; decisaoMostrada = d; desenharDecisao();
+        if ($("#pausa-dec").checked && v <= 10) pausaAte = agora + 1600;
+      }
+    }
+    if ((!LOTE || !LOTE.trilhas || T >= LOTE.t1) && !pedindo && agora >= pausaAte && agora >= proximoPedido){
+      pedindo = true;
+      const n = Math.max(1, Math.round(v * 0.25)), trilha = v <= 60 ? 1 : 0;
+      proximoPedido = agora + 1000 * n / v;     // sem trajeto, o ritmo vem daqui
+      const e = await api(`/cmd?cmd=minutos&n=${n}&trilha=${trilha}`);
+      pedindo = false;
+      if (e.lote && e.lote.trilhas){ LOTE = e.lote; T = LOTE.t0; }
+      else { LOTE = null; T = E.t; if (E.ultima) decisaoMostrada = E.ultima; }
+      if (E.pendente) parar();
+    }
+  }
+  desenharMapa();
+  setTimeout(laco, 16);
+}
+setInterval(() => { if (!rodando) api("/estado"); }, ocupado ? 400 : 1000);
+setInterval(() => { if (ocupado && !rodando) api("/estado"); }, 350);
+
+function parar(){ rodando = false; $("#b-exec").innerHTML = "▶ Executar<kbd>espaço</kbd>"; }
+function alternar(){ if (ocupado) return; rodando = !rodando; if (!rodando) parar(); else $("#b-exec").innerHTML = "❚❚ Pausar<kbd>espaço</kbd>"; }
+async function escolher(b){ await cmd("escolher", `&base=${b}`); }
+
+$("#b-exec").onclick = alternar;
+$("#b-dec").onclick = () => { parar(); cmd("decisao"); };
+document.querySelectorAll("[data-dias]").forEach(b => b.onclick = () => { parar(); cmd("dias", `&n=${b.dataset.dias}`); });
+$("#b-plano").onclick = () => { parar(); const n = E.plano - E.ep; if (n > 0) cmd("dias", `&n=${n}`); };
+$("#b-val").onclick = () => { parar(); cmd("validar"); };
+$("#b-canc").onclick = () => cmd("cancelar");
+$("#b-salvar").onclick = () => cmd("salvar");
+$("#sel-mod").onchange = e => { if (e.target.value) cmd("carregar", `&arquivo=resultados/${encodeURIComponent(e.target.value)}`); e.target.value = ""; };
+$("#vel").oninput = () => { const v = VEL[$("#vel").value - 1]; $("#vel-t").textContent = fmt(v, v < 1 ? 1 : 0) + " min/s" + (v === 2 ? " (apresentação)" : v >= 180 ? " (sem trajeto)" : ""); };
+$("#vel").oninput();
+$("#eps-auto").onchange = e => cmd("eps", `&valor=${e.target.checked ? "auto" : ($("#eps").value/100)}`);
+$("#eps").oninput = e => { $("#eps-t").textContent = fmt(e.target.value/100, 2); };
+$("#eps").onchange = e => cmd("eps", `&valor=${e.target.value/100}`);
+$("#auto-val").onchange = e => cmd("auto_validar", `&valor=${e.target.checked ? 1 : 0}`);
+document.querySelectorAll("#abas button").forEach(b => b.onclick = () => { parar(); cmd("manual", `&valor=${b.dataset.m}`); });
+$("#b-rein").onclick = () => { parar(); $("#r-gamma").value = String(E.gamma); $("#r-rec").value = E.recompensa; $("#r-plano").value = E.plano; $("#dlg").showModal(); };
+$("#r-canc").onclick = () => $("#dlg").close();
+$("#r-ok").onclick = async () => {
+  $("#dlg").close(); HIST = [];
+  await cmd("reiniciar", `&recompensa=${$("#r-rec").value}&gamma=${$("#r-gamma").value}&lr=${$("#r-lr").value}&semente=${$("#r-sem").value}&plano=${$("#r-plano").value}`);
+};
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select") || $("#dlg").open) return;
+  if (e.code === "Space"){ e.preventDefault(); alternar(); }
+  else if (e.key === "n" || e.key === "N"){ parar(); cmd("decisao"); }
+  else if (E && E.pendente && e.key >= "1" && e.key <= "6") escolher(+e.key - 1);
+});
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b) b.blur(); });
+window.addEventListener("resize", () => { if (MAPA){ tamanho(); desenhar(); } });
+
+(async () => {
+  try {
+    MAPA = await (await fetch("/mapa")).json();
+    tamanho(); await api("/estado"); laco();
+  } catch (err) {
+    document.querySelector("main").insertAdjacentHTML("afterbegin", `<p class="erro largo">Não consegui falar com o servidor. Rode <code>python interface.py</code> e abra http://localhost:8000.</p>`);
+  }
+})();
+</script>
+</body>
+</html>

@@ -5,3 +5,5 @@ logs/
 runs/
 *.zip
 nohup.out
+teste_rapido/
+*_ultimo.npz
