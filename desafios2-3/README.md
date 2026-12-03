@@ -78,3 +78,5 @@ O DQN treinou 7 h com recompensa relativa à base fixa; o PPO, 3 h com a origina
 
 Para refazer um vídeo:
 `python demo.py --pasta rodada_20261202_0215/resultados --direita ppo --dia sex`
+
+[Slides (PDF)](Apresentacao-Sistema-Argos.pdf)
